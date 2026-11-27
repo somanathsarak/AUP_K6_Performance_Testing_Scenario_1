@@ -22,7 +22,7 @@ import { getUserRecord } from './dataLoader.js'; // <- utils/dataLoader.js : CSV
 
 /**
  * Create the context for the current iteration. Returns null (and logs why) when there is no CSV row for it.
- * @param {string} groupKey WA | CA | QC | SPONSOR | MM
+ * @param {string} groupKey WA | WA_REPORTS | CA | QC | SPONSOR | MM
  */
 export function createContext(groupKey) {
   const iteration = exec.scenario.iterationInTest; // 0-based, unique across all VUs of the scenario

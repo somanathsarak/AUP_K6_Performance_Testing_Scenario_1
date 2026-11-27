@@ -97,6 +97,18 @@ the calling module (current releases).
 ```powershell
 k6 run main.js                                   # full workload (320 users, ~35 min)
 k6 run -e SMOKE=true main.js                     # 1 user per group, 30 s polling phase -> run this first
+k6 run -e GROUPS=WA main.js                      # standalone WA group: download all three AR reports
+k6 run -e RUN_GROUPS=WA main.js                  # existing WA reports + bidding workload
+k6 run `
+  -e RUN_GROUPS=WA,CA,QC,SPONSOR,MM,WA_REPORTS `
+  -e USERS_WA=5 -e RAMP_WA=30 `
+  -e USERS_CA=5 -e RAMP_CA=30 `
+  -e USERS_QC=5 -e RAMP_QC=30 `
+  -e USERS_SPONSOR=2 -e RAMP_SPONSOR=30 `
+  -e USERS_MM=2 -e RAMP_MM=30 `
+  -e USERS_WA_REPORTS=5 -e RAMP_WA_REPORTS=30 `
+  -e SCENARIO_TIME_SECONDS=300 `
+  main.js                                         # selected groups with reduced users
 k6 run -e ENV=qa -e BASE_URL=https://api.qa-wci-auction.org main.js
 k6 run --out json=reports/results.json main.js   # + raw per-request data (JMeter .jtl equivalent)
 ```
@@ -118,8 +130,9 @@ k6 run -e BASE_URL=http://localhost:8080 -e SMOKE=true -e SCENARIO_TIME_SECONDS=
 | `EVENT_NAME_1` / `EVENT_NAME_2` | `A115_Perfomance_Testing_Jmeter23Nov_1` / `A194_…` | `${eventName1}` / `${eventName2}` |
 | `AUCTION_EVENT_DATE` | `11-23-2026` | `${AuctionEventDate}` |
 | `SCENARIO_TIME_SECONDS` | `1800` | `${ScenarioTime_Second}` (polling phase length) |
-| `USERS_WA` `RAMP_WA` (also `_CA` `_QC` `_SPONSOR` `_MM`) | 100/300, 10/90 | override users / ramp-up seconds of one group |
+| `USERS_WA` `RAMP_WA` (also `_WA_REPORTS` `_CA` `_QC` `_SPONSOR` `_MM`) | 100/300, 100/60, 10/90 | override users / ramp-up seconds of one group |
 | `RUN_GROUPS` | `WA,CA,QC,SPONSOR,MM` | run only some groups, e.g. `-e RUN_GROUPS=WA,SPONSOR` |
+| `GROUPS` | unset | `GROUPS=WA` runs the standalone WA "Download All AR Reports" thread group; overrides `RUN_GROUPS` when set |
 | `SMOKE` | `false` | 1 user per group + 30 s polling |
 | `AES_KEY` | key from the Groovy script | 32-char AES key; prefer injecting it (CI secret) |
 | `REPORT_FILE_EVENT_NAME` | `${eventName}` (literal, as JMeter sends it) | text used in the download `fileName` |

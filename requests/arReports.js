@@ -180,17 +180,34 @@ export function getReportEventEntityList(ctx, opts) {
  * @param {string} opts.legalName         entityLegalName parameter ("Washington" | "California" | "Quebec")
  */
 export function downloadClientBidsAuditReport(ctx, opts) {
-  const fileName = `Client Bids Audit Report - ${REPORT_FILE_EVENT_NAME} ${TEST_VARS.auctionEventDate} ${ctx.user.genAcNo}`;
-  return sendRequest({
+  return downloadReport(ctx, {
     label: 'Download - client Bids Audit Report',
+    reportId: ctx.vars.clientAuditReportId,
+    reportName: 'Client Bids Audit Report',
+    eventName: REPORT_FILE_EVENT_NAME,
+    isStatic: '1',
+    jurisdictionCode: opts.jurisdictionCode,
+    operatingName: opts.operatingName,
+    legalName: opts.legalName,
+  });
+}
+
+/**
+ * Download one report using the shared WA/CA/QC API contract.
+ * The report-only WA group uses this for all three report IDs returned by the report list.
+ */
+export function downloadReport(ctx, opts) {
+  const fileName = `${opts.reportName} - ${opts.eventName} ${TEST_VARS.auctionEventDate} ${ctx.user.genAcNo}`;
+  return sendRequest({
+    label: opts.label,
     method: 'GET',
     path: `${SERVICE.report}/download-report`,
     query: [
       ['eventId', ctx.vars.reportEventId],
-      ['isStatic', '1'],
+      ['isStatic', opts.isStatic],
       ['fileName', fileName, true],
-      ['reportId', ctx.vars.clientAuditReportId],
-      ['reportName', 'Client Bids Audit Report', true],
+      ['reportId', opts.reportId],
+      ['reportName', opts.reportName, true],
       ['endDate', ''],
       ['languageId', ctx.vars.languageId],
       ['entityId', ctx.vars.entityId],
@@ -201,7 +218,12 @@ export function downloadClientBidsAuditReport(ctx, opts) {
       ['startDate', ''],
       ['eventDate', TEST_VARS.auctionEventDate],
     ],
-    headers: buildAuthedHeaders(ctx, { jurisdictionCode: opts.jurisdictionCode, accept: true, entityId: ctx.vars.jurisdictionId }),
+    headers: buildAuthedHeaders(ctx, {
+      jurisdictionCode: opts.jurisdictionCode,
+      accept: true,
+      entityId: ctx.vars.jurisdictionId,
+      browser: opts.browser,
+    }),
     responseType: 'none', // the file content is not needed; the transfer is still measured
   });
 }

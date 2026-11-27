@@ -22,7 +22,7 @@ import { GROUPS, ACTIVE_GROUP_KEYS } from '../config.js'; // <- config.js : whic
 
 // Columns every CSV must contain (JMX "Variable Names"). Monitoring CSVs have no genAcNo column.
 const REQUIRED_COLUMNS = {
-  AR: ['username', 'password', 'genAcNo', 'Users', 'SecreteKey'], // WA, CA, QC
+  AR: ['username', 'password', 'genAcNo', 'Users', 'SecreteKey'], // WA, WA_REPORTS, CA, QC
   MONITORING: ['username', 'password', 'Users', 'SecreteKey'], // Sponsor, Market Monitor
 };
 

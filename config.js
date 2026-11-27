@@ -14,13 +14,14 @@
  *   (no JMeter equivalent – added)                   ->  thresholds
  *   JSR223 Groovy  (AES key / TOTP settings)         ->  AES_KEY / TOTP
  *
- * IMPORTANT: the JMX contains FIVE Thread Groups, not three:
+ * The original JMX contains FIVE Thread Groups, not three:
  *   1. WA  ARs Download Report / Add bidding   100 users, ramp 300 s
  *   2. CA  ARs Download Report / Add bidding   100 users, ramp 300 s
  *   3. QC  ARs Download Report / Add bidding   100 users, ramp 300 s
  *   4. Sponsor        Monitoring page           10 users, ramp  90 s
  *   5. Market Monitor Monitoring page           10 users, ramp  90 s
  * All five run in PARALLEL (JMeter runs every enabled Thread Group at once).
+ * A separate WA report-only group from "Download All WA AUP Scenario 3.jmx" is also available as WA_REPORTS.
  *
  * Everything below can be overridden from the command line with  -e NAME=value
  * (read through k6's __ENV object).  See README.md -> "Environment variables".
@@ -56,7 +57,7 @@ export const TEST_VARS = {
   // JMeter ${eventName1}  (used by CA, QC, Sponsor and Market Monitor groups)
   eventName1: env('EVENT_NAME_1', 'A115_Perfomance_Testing_Jmeter24Nov_1'),
   // JMeter ${eventName2}  (used by the WA group)
-  eventName2: env('EVENT_NAME_2', 'A194_Perfomance_Testing_Jmeter24Nov_1'),
+  eventName2: env('EVENT_NAME_2', 'A194_Perfomance_Testing_Jmeter23Nov2'),
   // JMeter ${AuctionEventDate}  (used in the report download "fileName"/"eventDate")
   auctionEventDate: env('AUCTION_EVENT_DATE', '11-24-2026'),
   // JMeter ${ScenarioTime_Second}: how long every "Runtime Controller" keeps looping (seconds)
@@ -153,6 +154,16 @@ const GROUP_DEFINITIONS = {
     csv: { file: 'WA_100_Users_MFA_Secrete_Keys.csv', recycle: false, type: 'AR' },
     bidFileKey: 'WA', // row of data/files.csv used by "Upload Bids"
   },
+  WA_REPORTS: {
+    key: 'WA_REPORTS',
+    jmxName: 'Download All AR Reports 100 users',
+    scenario: 'group6_WAReports',
+    users: 100,
+    rampSeconds: 60,
+    loops: 1,
+    csv: { file: 'WA_100_Users_MFA_Secrete_Keys.csv', recycle: false, type: 'AR' },
+    bidFileKey: null,
+  },
   CA: {
     key: 'CA',
     jmxName: 'CA ARs Downlaod Report Add_bidding_Page 100 users',
@@ -195,21 +206,23 @@ const GROUP_DEFINITIONS = {
   },
 };
 
-// -- Apply optional overrides:  USERS_WA=5  RAMP_WA=30   (same for CA, QC, SPONSOR, MM) ---------------
+// -- Apply optional overrides:  USERS_WA=5  RAMP_WA=30   (also WA_REPORTS, CA, QC, SPONSOR, MM) --------
 for (const g of Object.values(GROUP_DEFINITIONS)) {
   g.users = Math.max(1, Math.floor(envNumber(`USERS_${g.key}`, SMOKE ? 1 : g.users)));
   g.rampSeconds = Math.max(1, envNumber(`RAMP_${g.key}`, SMOKE ? 1 : g.rampSeconds));
 }
 
-/** RUN_GROUPS=WA,CA  -> run only some Thread Groups (default: all five, like the JMX). */
-const requested = env('RUN_GROUPS', 'WA,CA,QC,SPONSOR,MM')
+/** GROUPS=WA selects the standalone WA report-download group; RUN_GROUPS retains the original group selection. */
+const selectedGroups = env('GROUPS', '');
+const requested = (selectedGroups || env('RUN_GROUPS', 'WA,CA,QC,SPONSOR,MM'))
   .split(',')
   .map((s) => s.trim().toUpperCase())
+  .map((key) => (selectedGroups && key === 'WA' ? 'WA_REPORTS' : key))
   .filter(Boolean);
 
 for (const k of requested) {
   if (!GROUP_DEFINITIONS[k]) {
-    throw new Error(`RUN_GROUPS contains unknown group "${k}". Valid: ${Object.keys(GROUP_DEFINITIONS).join(', ')}`);
+    throw new Error(`GROUPS/RUN_GROUPS contains unknown group "${k}". Valid: ${Object.keys(GROUP_DEFINITIONS).join(', ')}`);
   }
 }
 
@@ -289,7 +302,9 @@ export const REQUEST_LABELS = [
   'Login', 'mfa-login-verify', 'get_user_byToken', 'HomePage_add-page-view-user-activity',
   'getJurisdctionList', 'get_EntityToken', 'getAllLanguagesForJurisdiction', 'get-event-list',
   'get-report-event-entity-list', 'Download - client Bids Audit Report', 'getLiveEvent',
-  'BiddingScreen_add-page-view-user-activity', 'get-all-event-detailsToken', 'Upload Bids',
+  'BiddingScreen_add-page-view-user-activity', 'Reports_add-page-view-user-activity',
+  'Download - Financial statement Report', 'Download - Client bids Report',
+  'get-all-event-detailsToken', 'Upload Bids',
   'get-All-bidding-list', 'get-all-event-details', 'get-all-auctions-other-details', 'Add Bid-1',
   'Add Bid-2', 'Add Bid-3', 'all-events', 'sale-event-monitoring', 'Monitoring_add-page-view-user-activity',
   'get-submitted-bids', 'get-auction-monitoring-event-details', 'get-auction-monitoring-event-bid-details',

@@ -10,41 +10,20 @@
  *   - get_EntityToken sends Accept + Entity-Id and scans "$..data"
  *   - parallel samplers: get-all-auctions-other-details uses languageId; Add Bid-1 entity-id header = entityID
  */
-import { TEST_VARS } from '../config.js'; // <- config.js : event names, scenario time
+import { TEST_VARS } from '../config.js'; // <- config.js : WA event name
 import { createContext } from '../utils/context.js'; // <- utils/context.js : CSV row + per-iteration state
 import { runParallelBranches } from '../utils/parallel.js'; // <- utils/parallel.js : bzm Parallel Controller emulation
-import { loginIntoContext } from '../requests/auth.js'; // <- requests/auth.js : Login + TOTP + mfa-login-verify
-import { getUserByToken, addPageViewUserActivity } from '../requests/common.js'; // <- requests/common.js : shared requests
+import { addPageViewUserActivity } from '../requests/common.js'; // <- requests/common.js : shared requests
 import * as ar from '../requests/arReports.js'; // <- requests/arReports.js : report / auction requests of the AR groups
 import { uploadFile } from '../requests/upload.js'; // <- requests/upload.js : multipart bid upload
+import { prepareWaReportContext } from './wa_report_setup.js';
 
 export async function runWA() {
   const ctx = createContext('WA'); // CSV Data Set Config -> this user's row
   if (!ctx) return;
 
-  // 1-2. "Login" + "mfa-login-verify" (TOTP generated and AES-encrypted at this moment)
-  if (!(await loginIntoContext(ctx))) return;
-
-  // 3. "get_user_byToken"  -> ctx.vars.userId, ctx.vars.arEntityId
-  getUserByToken(ctx, { jurisdictionCode: 'WA', accept: true, extractUserLanguageId: false });
-
-  // 4. "HomePage_add-page-view-user-activity"
-  addPageViewUserActivity(ctx, { label: 'HomePage_add-page-view-user-activity', keyInfo: 'home', jurisdictionCode: 'QC' });
-
-  // 5. "getJurisdctionList"  -> ctx.vars.jurisdictionId
-  ar.getJurisdictionList(ctx, { legalName: 'Washington' });
-
-  // 6. "get_EntityToken"  -> ctx.vars.entityId
-  ar.getUserEntities(ctx, { jurisdictionCode: 'WA', waStyle: true });
-
-  // 7. "getAllLanguagesForJurisdiction"  -> ctx.vars.languageId
-  ar.getAllLanguagesForJurisdiction(ctx);
-
-  // 8. "get-event-list"  -> ctx.vars.reportEventId   (WA looks for eventName2)
-  ar.getEventList(ctx, { jurisdictionCode: 'WA', eventName: TEST_VARS.eventName2 });
-
-  // 9. "get-report-event-entity-list" (10 s timer first)  -> report ids
-  ar.getReportEventEntityList(ctx, { jurisdictionCode: 'WA' });
+  // Shared setup performs WA samplers 1-9, preserving this group's original request order.
+  if (!(await prepareWaReportContext(ctx, 'after-user'))) return;
 
   // 10. "Download - client Bids Audit Report"
   ar.downloadClientBidsAuditReport(ctx, { jurisdictionCode: 'WA', operatingName: 'WA', legalName: 'Washington' });

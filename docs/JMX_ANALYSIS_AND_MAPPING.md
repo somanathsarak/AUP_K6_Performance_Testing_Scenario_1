@@ -18,6 +18,11 @@ All five start together. "30 minutes" comes from `${ScenarioTime_Second}` = 1800
 All CSV configs: UTF-8, `,` delimiter, ignoreFirstLine, quotedData=false, stopThread=false, shareMode=All threads.
 Variable names — AR groups: `username,password,genAcNo,Users,SecreteKey`; monitoring groups: `username,password,Users,SecreteKey`.
 
+The separately supplied JMX `Download All WA AUP Scenario 3.jmx` adds a WA-only "Download All AR Reports 100 users"
+thread group (100 users, 60 s ramp-up, one loop). Select its k6 equivalent with `-e GROUPS=WA`; it reuses WA
+authentication/report lookup and downloads the Client Bids Audit Report, Financial Statement, and Client Bids Report.
+The existing WA reports-and-bidding group remains available through `-e RUN_GROUPS=WA`.
+
 **Workload model in k6** — `constant-arrival-rate`, rate 1 per (ramp ÷ users) s (3 s / 9 s), `duration = (users−1)·period + period/2`
 (exactly *users* iterations), `preAllocatedVUs = maxVUs = users`, `gracefulStop = ScenarioTime + 300 s`. Reason: a JMeter group with
 loops = 1 starts one thread every ramp/users seconds and each thread runs once; `ramping-vus` would loop (extra logins) and
