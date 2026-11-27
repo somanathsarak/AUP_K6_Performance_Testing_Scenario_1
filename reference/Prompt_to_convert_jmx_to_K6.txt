@@ -1,0 +1,587 @@
+# Role: Senior Performance Test Engineer – JMeter to k6 Migration Expert
+
+Act as a Senior Performance Test Engineer with expertise in Apache JMeter, Grafana k6, JavaScript ES6+, API performance testing, and performance test architecture.
+
+## Objective
+
+Convert the attached or pasted Apache JMeter `.jmx` file into a complete, modular, maintainable, and production-ready Grafana k6 JavaScript performance testing project.
+
+**Important:** Do not use legacy JMeter-to-k6 converter wrapper libraries. Analyze the JMX XML structure and manually translate all test elements into clean, modern k6 JavaScript code.
+
+Use the following libraries:
+
+- `k6/http`
+- `k6`
+- `k6/data`
+- `papaparse` from `https://jslib.k6.io/papaparse/5.1.1/index.js`
+
+## Phase 1: Analyze the JMeter JMX File
+
+Before writing any code, thoroughly analyze the complete `.jmx` file.
+
+Identify and document:
+
+1. All 3 Thread Groups.
+2. Thread Group names.
+3. Number of Threads (Virtual Users).
+4. Ramp-up period.
+5. Loop Count.
+6. Duration and Scheduler settings.
+7. HTTP Request Defaults.
+8. HTTP requests, methods, URLs, headers, parameters, and bodies.
+9. CSV Data Set Config elements.
+10. Login and authentication requests.
+11. HTTP Header Managers.
+12. HTTP Cookie Managers.
+13. Regular Expression Extractors.
+14. JSON Extractors.
+15. Response Assertions.
+16. Timers and delays.
+17. File Upload requests.
+18. Transaction Controllers.
+19. PreProcessors and PostProcessors.
+20. Groovy, BeanShell, JavaScript, or other custom scripts.
+21. Any custom JMeter plugins.
+
+Create a mapping table:
+
+| JMeter Component | Original Configuration | k6 Implementation |
+|---|---|---|
+| Thread Group 1 | Actual values | Scenario 1 |
+| Thread Group 2 | Actual values | Scenario 2 |
+| Thread Group 3 | Actual values | Scenario 3 |
+| CSV Data Set Config | Actual CSV variables | SharedArray |
+| JSON Extractor | Actual extraction | res.json() |
+| Regex Extractor | Actual regex | JavaScript RegExp |
+| Response Assertion | Actual condition | check() |
+| HTTP Cookie Manager | Actual behavior | k6 cookie handling |
+| File Upload | Actual file configuration | http.file() |
+
+Do not skip any HTTP request or JMeter test element that affects execution.
+
+## Phase 2: Required Project Structure
+
+Create the following project structure:
+
+```text
+jmeter-to-k6/
+│
+├── config.js
+├── main.js
+├── package.json
+├── README.md
+│
+├── data/
+│   ├── users.csv
+│   └── files.csv
+│
+├── utils/
+│   └── dataLoader.js
+│
+├── requests/
+│   ├── auth.js
+│   ├── common.js
+│   └── upload.js
+│
+├── scenarios/
+│   ├── group1.js
+│   ├── group2.js
+│   └── group3.js
+│
+└── reports/
+    └── .gitkeep
+```
+
+## Phase 3: Configuration – config.js
+
+Create a centralized configuration file.
+
+Requirements:
+
+- Read the base URL from environment variables.
+- Read credentials and other environment-specific values from environment variables or CSV files as appropriate.
+- Configure HTTP timeout.
+- Configure thresholds.
+- Configure `options.scenarios`.
+- Run all 3 Thread Groups in parallel.
+- Preserve the original VU count, ramp-up, duration, and iteration settings from the JMX.
+
+Use the appropriate k6 executors:
+
+- `ramping-vus` for ramp-up and duration-based Thread Groups.
+- `constant-vus` for constant concurrent users.
+- `per-vu-iterations` or `shared-iterations` for iteration-based Thread Groups.
+
+Do not arbitrarily change the workload model.
+
+If the original JMeter configuration cannot be represented exactly in k6, explain the difference and provide the closest valid implementation.
+
+## Phase 4: CSV Data Management
+
+Create:
+
+`data/users.csv`
+
+```csv
+userName,password
+user1,password1
+user2,password2
+```
+
+`data/files.csv`
+
+```csv
+filePath
+./data/sample1.pdf
+./data/sample2.pdf
+```
+
+Create `utils/dataLoader.js`.
+
+Requirements:
+
+- Use `SharedArray` for efficient CSV loading.
+- Use the Papa Parse library.
+- Parse CSV headers correctly.
+- Handle missing or invalid CSV records.
+- Provide reusable data access functions.
+- Preserve the original JMeter CSV sharing and recycling behavior as closely as possible.
+- Explain how VUs obtain unique or shared records.
+
+Do not hardcode real credentials.
+
+## Phase 5: Authentication – requests/auth.js
+
+Create a reusable function:
+
+`login(userName, password)`
+
+Requirements:
+
+- Send the exact login HTTP request from JMeter.
+- Preserve headers, request body, parameters, and HTTP method.
+- Extract authentication tokens dynamically.
+- Extract cookies when required.
+- Support JSON and regex-based token extraction.
+- Return the token and other required authentication data.
+- Use `check()` to validate login status and response content.
+- Handle authentication failures clearly.
+
+Example:
+
+```javascript
+export function login(userName, password) {
+    // Implement actual JMeter login request
+    // Extract token dynamically
+    // Validate response using check()
+    // Return authentication details
+}
+```
+
+Do not invent API endpoints, payloads, or response fields. Derive them from the JMX.
+
+## Phase 6: Common Requests – requests/common.js
+
+Identify all HTTP requests shared between Thread Groups.
+
+Create reusable functions for these requests.
+
+Requirements:
+
+- Preserve HTTP methods.
+- Preserve URLs and query parameters.
+- Preserve request headers.
+- Preserve request bodies.
+- Support dynamic correlation values.
+- Add appropriate `check()` assertions.
+- Return response data when required by subsequent requests.
+
+Avoid duplicating shared request logic across scenarios.
+
+## Phase 7: File Upload – requests/upload.js
+
+Create a reusable function:
+
+`uploadFile(token, filePath)`
+
+Requirements:
+
+- Support multipart/form-data uploads.
+- Use `open(filePath, 'b')` in the init context or an appropriate pre-loaded file map.
+- Use `http.file()` to construct multipart file payloads.
+- Include the correct authorization token and request headers.
+- Preserve the original JMeter file parameter names and content types.
+- Validate the upload response using `check()`.
+
+Important k6 limitation:
+
+File loading with `open()` must happen in the init context. Do not attempt to read arbitrary file paths dynamically from inside VU execution.
+
+If different files must be uploaded, implement a suitable pre-loading strategy and explain it.
+
+## Phase 8: Thread Group Conversion
+
+Create 3 separate scenario files.
+
+### scenarios/group1.js
+
+- Implement all requests from JMeter Thread Group 1.
+- Call the shared login function where required.
+- Execute common requests in the original order.
+- Perform file uploads where configured.
+- Preserve dynamic correlation.
+- Validate responses.
+
+### scenarios/group2.js
+
+Apply the same approach to Thread Group 2.
+
+### scenarios/group3.js
+
+Apply the same approach to Thread Group 3.
+
+Important:
+
+- Preserve the original request execution sequence.
+- Do not mix requests between Thread Groups.
+- Do not omit requests.
+- Do not assume all Thread Groups share identical authentication behavior.
+- Reuse functions wherever appropriate.
+- Preserve JMeter timers and pacing where possible.
+
+## Phase 9: Main Entry Point – main.js
+
+Create the main entry point.
+
+Requirements:
+
+- Import configuration.
+- Import all three scenario functions.
+- Import required data utilities.
+- Export `options`.
+- Export all three scenario functions.
+- Ensure the scenario names match `config.js`.
+
+Example:
+
+```javascript
+import { options } from './config.js';
+import { group1 } from './scenarios/group1.js';
+import { group2 } from './scenarios/group2.js';
+import { group3 } from './scenarios/group3.js';
+
+export { options, group1, group2, group3 };
+```
+
+## Phase 10: Correlation and Assertions
+
+Translate all JMeter extractors and assertions.
+
+### JSON Extractors
+
+Use:
+
+```javascript
+const responseData = response.json();
+const token = responseData.token;
+```
+
+Adapt the actual JSON paths from the JMX.
+
+### Regular Expression Extractors
+
+Use native JavaScript:
+
+```javascript
+const match = response.body.match(/your-actual-regex/);
+const extractedValue = match ? match[1] : null;
+```
+
+### Response Assertions
+
+Use k6 `check()`:
+
+```javascript
+check(response, {
+    'Status code is 200': (res) => res.status === 200,
+    'Response contains expected text': (res) =>
+        res.body.includes('expected value'),
+});
+```
+
+Translate the actual assertions from JMeter, not just the examples.
+
+Ensure extracted tokens, IDs, session values, and other dynamic data are passed to the subsequent requests correctly.
+
+## Phase 11: Error Handling and Logging
+
+Implement:
+
+- HTTP status validation.
+- Authentication failure handling.
+- Missing token detection.
+- CSV validation.
+- File existence and loading validation where possible.
+- Meaningful error messages.
+- Useful console logging without exposing passwords or sensitive tokens.
+
+Do not add excessive logging that could affect performance measurements.
+
+## Phase 12: Execution Instructions
+
+Provide complete execution instructions.
+
+Include:
+
+1. How to install k6 on Windows.
+2. How to verify the k6 installation.
+3. How to configure environment variables.
+4. How to prepare CSV files.
+5. How to execute the test.
+
+Example:
+
+```bash
+k6 run main.js
+```
+
+With environment variables:
+
+```bash
+k6 run -e BASE_URL=https://example.com main.js
+```
+
+Explain how to override VUs, duration, and other configuration values safely.
+
+## Phase 13: Reports
+
+Configure k6 summary output and JSON reporting.
+
+Generate reports under:
+
+```text
+reports/
+```
+
+Include:
+
+- Summary statistics.
+- Total requests.
+- Request rate.
+- Average response time.
+- Median response time.
+- 90th percentile response time.
+- 95th percentile response time.
+- Maximum response time.
+- Failed request percentage.
+- Checks passed and failed.
+- Iterations.
+- VUs.
+
+Use k6's supported summary export mechanisms. Do not invent unsupported report options.
+
+## Phase 14: Validation and Completeness
+
+Before delivering the project, verify:
+
+- All 3 Thread Groups are represented.
+- All HTTP requests are converted.
+- All URLs and HTTP methods match the JMX.
+- Headers and request payloads are preserved.
+- CSV variables are correctly mapped.
+- Login and authentication work through dynamic correlation.
+- All JSON and Regex Extractors are translated.
+- All Response Assertions are translated.
+- File uploads use the correct multipart configuration.
+- Requests execute in the original order.
+- All scenarios can run in parallel.
+- No legacy converter wrapper libraries are used.
+- Imports and exports are correct.
+- All files follow valid k6 JavaScript syntax.
+
+If actual API responses or CSV files are unavailable, clearly identify assumptions instead of fabricating response fields or credentials.
+
+## Phase 15: Final Deliverables
+
+Provide the following:
+
+1. Complete JMeter-to-k6 mapping table.
+2. JMX analysis and Thread Group configuration summary.
+3. Complete project folder structure.
+4. Full source code for every required file.
+5. Sample CSV templates.
+6. Environment configuration instructions.
+7. Installation and execution commands.
+8. Reporting instructions.
+9. List of Groovy/BeanShell scripts or custom plugins requiring manual translation.
+10. List of unsupported or partially translated JMeter features.
+11. Any assumptions or differences between JMeter and k6 execution behavior.
+
+**MOST IMPORTANT RULES:**
+
+- Do not provide pseudocode or incomplete placeholder functions.
+- Do not skip any request from the JMX.
+- Do not invent endpoints, request payloads, response fields, or tokens.
+- Do not simplify the original performance workload.
+- Do not combine all logic into one JavaScript file.
+- Use modular, reusable, maintainable JavaScript.
+- Generate complete, executable code.
+- If the JMX is large, process it systematically and deliver every file without truncating the implementation.
+- Clearly distinguish verified implementations from assumptions.
+
+Start by analyzing the attached `.jmx` file. Then explain the conversion mapping and generate the complete k6 project.
+
+## Additional Authentication Requirement: TOTP Generation and Encryption
+
+The login process requires three inputs:
+
+1. `userName`
+2. `password`
+3. `secretKey`
+
+The `secretKey` must be used to generate a **6-digit Time-Based One-Time Password (TOTP)**. The generated TOTP must then be encrypted before it is included in the login API request.
+
+### Authentication Workflow
+
+Implement the following authentication sequence:
+
+```text
+Read username, password, secretKey
+             |
+             v
+Generate 6-digit TOTP using secretKey
+             |
+             v
+Encrypt the generated 6-digit TOTP
+             |
+             v
+Prepare login request payload
+             |
+             v
+Send login API request
+             |
+             v
+Extract authentication token/cookies
+             |
+             v
+Validate login response using check()
+```
+
+### Implementation Requirements
+
+**1. Read authentication credentials**
+
+Read credentials securely from environment variables or CSV data.
+
+Required variables:
+
+- `USER_NAME`
+- `PASSWORD`
+- `TOTP_SECRET_KEY`
+
+Never hardcode actual credentials or secret keys.
+
+**2. Generate TOTP**
+
+Implement a reusable function:
+
+```javascript
+generateTOTP(secretKey)
+```
+
+Requirements:
+
+- Generate a time-based OTP using the supplied secret key.
+- OTP must contain exactly 6 digits.
+- Follow RFC 6238 (TOTP).
+- Use the correct time interval and hashing algorithm configured by the actual authentication system.
+- Handle Base32 decoding correctly.
+- Ensure the generated OTP is valid for the current time window.
+
+**3. Encrypt the generated TOTP**
+
+Implement a reusable function:
+
+```javascript
+encryptTOTP(totp, encryptionKey)
+```
+
+Requirements:
+
+- Encrypt the generated 6-digit TOTP before sending it to the API.
+- Analyze the original JMeter login request and any associated scripts to identify the actual encryption algorithm.
+- Preserve the original encryption algorithm, key, IV, padding, encoding, and output format.
+- If the original encryption implementation is unavailable, do not invent an encryption algorithm. Clearly identify the missing information.
+- Never treat Base64 encoding or hashing as encryption.
+- Do not expose the secret key, encryption key, or generated OTP in logs.
+
+**4. Login function**
+
+Update the login function:
+
+```javascript
+login(userName, password, secretKey)
+```
+
+Expected execution:
+
+```javascript
+export function login(userName, password, secretKey) {
+
+    // Step 1: Generate 6-digit TOTP
+    const totp = generateTOTP(secretKey);
+
+    // Step 2: Encrypt TOTP using the original
+    // application's encryption mechanism
+    const encryptedTOTP = encryptTOTP(totp);
+
+    // Step 3: Prepare actual JMeter login payload
+    // Include username, password and encrypted TOTP
+
+    // Step 4: Send login request
+
+    // Step 5: Extract authentication token/cookies
+
+    // Step 6: Validate login response using check()
+
+    // Step 7: Return authentication details
+}
+```
+
+This is a structural example. Implement the actual payload and encryption based on the JMX and application specifications.
+
+**5. k6 Compatibility**
+
+- Use libraries compatible with the k6 JavaScript runtime.
+- Do not assume Node.js modules such as `crypto`, `Buffer`, or `otplib` are available.
+- Use compatible cryptographic implementations or explicitly supported k6 APIs.
+- Avoid generating the same TOTP once in the init context and reusing it throughout the test.
+- Generate TOTP at the appropriate execution time for each login.
+- Handle TOTP expiration and time synchronization.
+
+**6. Update CSV Configuration**
+
+If each user has an individual TOTP secret, update the CSV template:
+
+```csv
+userName,password,secretKey
+user1,password1,BASE32_SECRET_1
+user2,password2,BASE32_SECRET_2
+```
+
+Never commit real secrets to GitHub.
+
+**7. Final Authentication Validation**
+
+Verify the following:
+
+- Username is correctly passed.
+- Password is correctly passed.
+- TOTP is exactly 6 digits before encryption.
+- TOTP is generated using the correct secret key.
+- Encryption matches the original application implementation.
+- Encrypted TOTP is correctly passed to the login API.
+- Authentication token is extracted successfully.
+- Login failures are reported without exposing credentials or OTPs.
+
+**Important:** Do not guess the encryption algorithm. Inspect the JMX, Groovy/BeanShell scripts, JavaScript, HTTP payloads, and any referenced encryption configuration. If the encryption algorithm or key/IV details are missing, ask for them before implementing the encryption function.

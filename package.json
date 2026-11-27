@@ -1,0 +1,27 @@
+{
+  "name": "jmeter-to-k6",
+  "version": "1.0.0",
+  "description": "k6 port of the JMeter test plan 'AUP Scenario 1' (WA / CA / QC AR flows + Sponsor / Market Monitor monitoring flows)",
+  "private": true,
+  "scripts": {
+    "mock": "node tools/mock-server.js",
+    "test:unit": "k6 run tests/unit.test.js",
+    "smoke": "k6 run -e SMOKE=true main.js",
+    "smoke:mock": "k6 run -e BASE_URL=http://localhost:8080 -e SMOKE=true -e SCENARIO_TIME_SECONDS=25 main.js",
+    "start": "k6 run main.js",
+    "start:influx-v1": "k6 run -o influxdb=http://localhost:8086 --tag application=AUP --tag testTitle=Scenario-1 main.js",
+    "start:json": "k6 run --out json=reports/results.json main.js"
+  },
+  "main": "main.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/k6": "^2.4.1"
+  }
+}

@@ -1,0 +1,4 @@
+fileKey,filePath,uploadFileName,paramName,contentType
+WA,bid-templates/Bid_Upload_Template_-_R3_4_A194_Performance_testing_10_Oct_1.xlsx,Bid Upload Template - R3.4 A194 Performance testing_10_Oct_1.xlsx,bidTemplate,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+CA,bid-templates/CA_Bid_Upload_Template_-_R3_4_A115_Performance_testing_10_Oct_1.xlsx,CA Bid Upload Template - R3.4 A115 Performance testing_10_Oct_1.xlsx,bidTemplate,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+QC,bid-templates/QC_Bid_Upload_Template_-_R3_4_A115_Performance_testing_10_Oct_1.xlsx,QC Bid Upload Template - R3.4 A115 Performance testing_10_Oct_1.xlsx,bidTemplate,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet

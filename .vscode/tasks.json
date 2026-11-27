@@ -1,0 +1,243 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run k6 unit tests",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"test:unit"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Start k6 mock server",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"mock"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Run WA mock smoke test",
+			"type": "shell",
+			"command": "k6",
+			"args": [
+				"run",
+				"-e",
+				"BASE_URL=http://localhost:8080",
+				"-e",
+				"SMOKE=true",
+				"-e",
+				"RUN_GROUPS=WA",
+				"-e",
+				"SCENARIO_TIME_SECONDS=25",
+				"main.js"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Start updated mock server",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"mock"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Start mock server on port 8081",
+			"type": "shell",
+			"command": "$env:PORT='8081'; node tools/mock-server.js",
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify WA mock smoke test",
+			"type": "shell",
+			"command": "k6",
+			"args": [
+				"run",
+				"-e",
+				"BASE_URL=http://localhost:8081",
+				"-e",
+				"SMOKE=true",
+				"-e",
+				"RUN_GROUPS=WA",
+				"-e",
+				"SCENARIO_TIME_SECONDS=25",
+				"main.js"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Stop validation mock servers",
+			"type": "shell",
+			"command": "$ports = 8080,8081; foreach ($port in $ports) { $owners = Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique; foreach ($processId in $owners) { if ($processId) { Stop-Process -Id $processId -Force } } }",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Start mock server for groups 2-5",
+			"type": "shell",
+			"command": "$env:PORT='8081'; node tools/mock-server.js",
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Test mock groups 2-5",
+			"type": "shell",
+			"command": "k6",
+			"args": [
+				"run",
+				"-e",
+				"BASE_URL=http://localhost:8081",
+				"-e",
+				"SMOKE=true",
+				"-e",
+				"RUN_GROUPS=CA,QC,SPONSOR,MM",
+				"-e",
+				"SCENARIO_TIME_SECONDS=25",
+				"main.js"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Stop groups 2-5 mock server",
+			"type": "shell",
+			"command": "$owners = Get-NetTCPConnection -LocalPort 8081 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique; foreach ($processId in $owners) { if ($processId) { Stop-Process -Id $processId -Force } }",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Start report-validation mock server",
+			"type": "shell",
+			"command": "$env:PORT='8081'; node tools/mock-server.js",
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Generate HTML report with WA smoke test",
+			"type": "shell",
+			"command": "k6",
+			"args": [
+				"run",
+				"-e",
+				"BASE_URL=http://localhost:8081",
+				"-e",
+				"SMOKE=true",
+				"-e",
+				"RUN_GROUPS=WA",
+				"-e",
+				"SCENARIO_TIME_SECONDS=25",
+				"-e",
+				"REPORT_PREFIX=html-validation",
+				"main.js"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Verify and clean HTML report output",
+			"type": "shell",
+			"command": "$report = 'reports\\html-validation-report.html'; if (-not (Test-Path $report)) { throw 'HTML report was not written' }; $html = Get-Content $report -Raw; if ($html -notmatch '<!doctype html>' -or $html -notmatch 'Latency by request' -or $html -notmatch 'Threshold results') { throw 'HTML report is missing expected sections' }; Get-Item $report | Select-Object Name,Length; Remove-Item 'reports\\html-validation-report.html','reports\\html-validation-summary.json','reports\\html-validation-summary.txt','reports\\html-validation-key-metrics.json','reports\\html-validation-key-metrics.md' -ErrorAction SilentlyContinue; $owners = Get-NetTCPConnection -LocalPort 8081 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique; foreach ($processId in $owners) { if ($processId) { Stop-Process -Id $processId -Force } }",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Start dashboard validation mock",
+			"type": "shell",
+			"command": "$env:PORT='8082'; node tools/mock-server.js",
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Run dashboard mock smoke test",
+			"type": "shell",
+			"command": "k6",
+			"args": [
+				"run",
+				"-e",
+				"BASE_URL=http://localhost:8082",
+				"-e",
+				"SMOKE=true",
+				"-e",
+				"RUN_GROUPS=WA",
+				"-e",
+				"SCENARIO_TIME_SECONDS=25",
+				"-e",
+				"REPORT_PREFIX=dashboard-check",
+				"main.js"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Verify dashboard metrics in mock run",
+			"type": "shell",
+			"command": "k6",
+			"args": [
+				"run",
+				"-e",
+				"BASE_URL=http://localhost:8082",
+				"-e",
+				"SMOKE=true",
+				"-e",
+				"RUN_GROUPS=WA",
+				"-e",
+				"SCENARIO_TIME_SECONDS=25",
+				"-e",
+				"REPORT_PREFIX=dashboard-verified",
+				"main.js"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Verify dashboard group and status metrics",
+			"type": "shell",
+			"command": "k6",
+			"args": [
+				"run",
+				"-e",
+				"BASE_URL=http://localhost:8082",
+				"-e",
+				"SMOKE=true",
+				"-e",
+				"RUN_GROUPS=WA",
+				"-e",
+				"SCENARIO_TIME_SECONDS=25",
+				"-e",
+				"REPORT_PREFIX=dashboard-final",
+				"main.js"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Clean dashboard validation outputs",
+			"type": "shell",
+			"command": "$files = @('reports\\dashboard-check-summary.json','reports\\dashboard-check-summary.txt','reports\\dashboard-check-key-metrics.json','reports\\dashboard-check-key-metrics.md','reports\\dashboard-check-report.html','reports\\dashboard-verified-summary.json','reports\\dashboard-verified-summary.txt','reports\\dashboard-verified-key-metrics.json','reports\\dashboard-verified-key-metrics.md','reports\\dashboard-verified-report.html','reports\\dashboard-final-summary.json','reports\\dashboard-final-summary.txt','reports\\dashboard-final-key-metrics.json','reports\\dashboard-final-key-metrics.md','reports\\dashboard-final-report.html'); foreach ($file in $files) { Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue }; $owners = Get-NetTCPConnection -LocalPort 8082 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique; foreach ($processId in $owners) { if ($processId) { Stop-Process -Id $processId -Force } }",
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

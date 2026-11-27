@@ -1,0 +1,6 @@
+# Real credentials / TOTP secrets - never commit. Use data/samples/*.sample.csv as templates.
+data/*_MFA_Secrete_Keys.csv
+# generated reports
+reports/*
+!reports/.gitkeep
+node_modules/

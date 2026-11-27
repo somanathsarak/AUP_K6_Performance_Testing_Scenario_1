@@ -1,0 +1,3 @@
+username,password,Users,SecreteKey
+sponsor1@example.com,CHANGE_ME,SP_User1,BASE32_SECRET_1
+sponsor2@example.com,CHANGE_ME,SP_User2,BASE32_SECRET_2

@@ -1,0 +1,3 @@
+username,password,genAcNo,Users,SecreteKey
+user1@example.com,CHANGE_ME,XX0000-0000,AR_User1,BASE32_SECRET_1
+user2@example.com,CHANGE_ME,XX0000-0001,AR_User2,BASE32_SECRET_2
